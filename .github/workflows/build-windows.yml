@@ -1,0 +1,58 @@
+name: Build TRUST SCAN Windows Portable
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'TRUST_SCAN_FLUTTER_SOURCE.zip'
+      - '.github/workflows/build-windows.yml'
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Extract Flutter project
+        shell: pwsh
+        run: Expand-Archive -Path TRUST_SCAN_FLUTTER_SOURCE.zip -DestinationPath . -Force
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Windows runner
+        working-directory: TRUST_SCAN_FLUTTER
+        run: flutter create --platforms=windows .
+      - name: Get dependencies
+        working-directory: TRUST_SCAN_FLUTTER
+        run: flutter pub get
+      - name: Analyze source
+        working-directory: TRUST_SCAN_FLUTTER
+        run: flutter analyze
+      - name: Build Windows release
+        working-directory: TRUST_SCAN_FLUTTER
+        run: flutter build windows --release
+      - name: Package complete portable folder
+        shell: pwsh
+        run: |
+          $source = "TRUST_SCAN_FLUTTER\build\windows\x64\runner\Release"
+          if (!(Test-Path $source)) { throw "Windows release folder was not created." }
+          New-Item -ItemType Directory -Force -Path "TRUST-SCAN-CD" | Out-Null
+          Copy-Item "$source\*" "TRUST-SCAN-CD" -Recurse -Force
+          @"
+          TRUST SCAN - نسخة الكمبيوتر
+          ==========================
+          1. فك ضغط هذا المجلد بالكامل.
+          2. شغّل TRUST_SCAN.exe.
+          3. اترك ملفات DLL والمجلدات بجانب ملف EXE.
+          4. فحص روابط المتاجر يحتاج اتصالاً بالإنترنت.
+          5. البرنامج يقدم مؤشرات تقنية تقديرية ولا يثبت الاحتيال أو الأمان بشكل قطعي.
+          "@ | Set-Content "TRUST-SCAN-CD\اقرأني.txt" -Encoding UTF8
+          Compress-Archive -Path "TRUST-SCAN-CD\*" -DestinationPath "TRUST-SCAN-Windows-CD.zip" -Force
+      - name: Upload Windows portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: TRUST-SCAN-Windows-CD
+          path: TRUST-SCAN-Windows-CD.zip
+          if-no-files-found: error
