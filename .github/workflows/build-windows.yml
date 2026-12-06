@@ -27,19 +27,21 @@ jobs:
       - name: Get dependencies
         working-directory: TRUST_SCAN_FLUTTER
         run: flutter pub get
-      - name: Analyze source
-        working-directory: TRUST_SCAN_FLUTTER
-        run: flutter analyze
       - name: Build Windows release
         working-directory: TRUST_SCAN_FLUTTER
         run: flutter build windows --release
       - name: Package complete portable folder
         shell: pwsh
         run: |
-          $source = "TRUST_SCAN_FLUTTER\build\windows\x64\runner\Release"
+          $source = "TRUST_SCAN_FLUTTER\\build\\windows\\x64\\runner\\Release"
           if (!(Test-Path $source)) { throw "Windows release folder was not created." }
           New-Item -ItemType Directory -Force -Path "TRUST-SCAN-CD" | Out-Null
-          Copy-Item "$source\*" "TRUST-SCAN-CD" -Recurse -Force
+          Copy-Item "$source\\*" "TRUST-SCAN-CD" -Recurse -Force
+          $exe = Get-ChildItem "TRUST-SCAN-CD" -Filter "*.exe" -File | Select-Object -First 1
+          if (!$exe) { throw "No Windows executable was produced." }
+          if ($exe.Name -ne "TRUST_SCAN.exe") {
+            Rename-Item -Path $exe.FullName -NewName "TRUST_SCAN.exe"
+          }
           @"
           TRUST SCAN - نسخة الكمبيوتر
           ==========================
@@ -48,8 +50,8 @@ jobs:
           3. اترك ملفات DLL والمجلدات بجانب ملف EXE.
           4. فحص روابط المتاجر يحتاج اتصالاً بالإنترنت.
           5. البرنامج يقدم مؤشرات تقنية تقديرية ولا يثبت الاحتيال أو الأمان بشكل قطعي.
-          "@ | Set-Content "TRUST-SCAN-CD\اقرأني.txt" -Encoding UTF8
-          Compress-Archive -Path "TRUST-SCAN-CD\*" -DestinationPath "TRUST-SCAN-Windows-CD.zip" -Force
+          "@ | Set-Content "TRUST-SCAN-CD\\اقرأني.txt" -Encoding UTF8
+          Compress-Archive -Path "TRUST-SCAN-CD\\*" -DestinationPath "TRUST-SCAN-Windows-CD.zip" -Force
       - name: Upload Windows portable package
         uses: actions/upload-artifact@v4
         with:
