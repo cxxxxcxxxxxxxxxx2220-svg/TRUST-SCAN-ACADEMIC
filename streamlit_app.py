@@ -85,7 +85,7 @@ def get_domain_age(host):
     except Exception:
         return None
 
-def scan(raw):
+def scan(raw, store_name='', store_phone='', store_address=''):
     url, parsed = normalize_url(raw)
     host = (parsed.hostname or "").lower().strip(".")
     score = 0
@@ -140,6 +140,7 @@ def scan(raw):
     level = "مخاطر مرتفعة" if score >= 55 else "يحتاج إلى الحذر" if score >= 25 else "مؤشرات منخفضة"
     color = "bad" if score >= 55 else "warn" if score >= 25 else "good"
     return {"url":url,"host":host,"score":score,"level":level,"color":color,"findings":findings,
+            "store_name":store_name.strip(),"store_phone":store_phone.strip(),"store_address":store_address.strip(),
             "checked":datetime.now().strftime("%Y-%m-%d %H:%M"),"age":age}
 
 st.markdown("""
@@ -153,6 +154,9 @@ st.markdown("""
 left, right = st.columns([1.45, 1], gap="large")
 with left:
     st.markdown('<div class="panel" dir="rtl"><h3>🔎 فحص رابط متجر</h3><p class="muted">أدخل رابط الموقع المراد تحليله.</p></div>', unsafe_allow_html=True)
+    store_name = st.text_input("اسم المتجر (اختياري)", placeholder="مثال: متجر النور")
+    store_phone = st.text_input("رقم هاتف المتجر (اختياري)", placeholder="+9647xxxxxxxxx أو 07xxxxxxxxx")
+    store_address = st.text_input("عنوان المتجر (اختياري)", placeholder="المحافظة، المنطقة، الشارع")
     url_input = st.text_input("رابط المتجر", placeholder="https://example.com", label_visibility="collapsed")
     c1, c2 = st.columns([1,1])
     with c1:
@@ -177,7 +181,7 @@ with right:
 if do_scan:
     try:
         with st.spinner("جارٍ تحليل الرابط..."):
-            result = scan(url_input)
+            result = scan(url_input, store_name, store_phone, store_address)
         st.session_state.last_result = result
         st.session_state.history.insert(0, result)
         st.session_state.history = st.session_state.history[:10]
@@ -196,10 +200,20 @@ if result:
     with c:
         st.markdown(f'<div class="panel" dir="rtl"><div class="muted">النطاق</div><h3 dir="ltr">{result["host"]}</h3></div>', unsafe_allow_html=True)
     st.progress(result["score"])
+    st.markdown('<div class="panel" dir="rtl"><h3>بيانات المتجر المدخلة</h3></div>', unsafe_allow_html=True)
+    st.write("**اسم المتجر:** " + (result["store_name"] or "لم يُدخل"))
+    st.write("**رقم الهاتف:** " + (result["store_phone"] or "لم يُدخل"))
+    st.write("**العنوان:** " + (result["store_address"] or "لم يُدخل"))
+    st.caption("ملاحظة: هذه بيانات أدخلها المستخدم؛ لا يتحقق البرنامج من ملكيتها أو صحتها، ولا يعتبر وجودها دليلاً على موثوقية المتجر.")
     st.markdown('<div class="panel" dir="rtl"><h3>الأسباب والمؤشرات</h3></div>', unsafe_allow_html=True)
     for title, desc, kind in result["findings"]:
         st.markdown(f'<div class="panel" dir="rtl"><b class="{kind}">{title}</b><br><span class="muted">{desc}</span></div>', unsafe_allow_html=True)
-    report = f"""TRUST SCAN - تقرير فحص\nالرابط: {result['url']}\nالنطاق: {result['host']}\nمؤشر المخاطر: {result['score']}/100\nالتقييم: {result['level']}\nوقت الفحص: {result['checked']}\n\nالمؤشرات:\n""" + "\n".join(f"- {x}: {y}" for x,y,_ in result["findings"]) + "\n\nتنبيه: هذا تقييم إرشادي لمؤشرات تقنية وليس إثباتاً أن الموقع احتيالي أو آمن."
+    report = f"""TRUST SCAN - تقرير فحص
+اسم المتجر: {result['store_name'] or 'غير متوفر'}
+رقم الهاتف: {result['store_phone'] or 'غير متوفر'}
+العنوان: {result['store_address'] or 'غير متوفر'}
+الرابط: {result['url']}
+النطاق: {result['host']}\nمؤشر المخاطر: {result['score']}/100\nالتقييم: {result['level']}\nوقت الفحص: {result['checked']}\n\nالمؤشرات:\n""" + "\n".join(f"- {x}: {y}" for x,y,_ in result["findings"]) + "\n\nتنبيه: هذا تقييم إرشادي لمؤشرات تقنية وليس إثباتاً أن الموقع احتيالي أو آمن."
     st.download_button("⬇️ تنزيل تقرير الفحص TXT", report, file_name="trust_scan_report.txt", mime="text/plain")
     st.caption("تنبيه مهم: النتيجة تقديرية وتعتمد على مؤشرات محدودة. HTTPS أو انخفاض الدرجة لا يعني أن المتجر آمن، وارتفاع الدرجة لا يثبت الاحتيال.")
 
