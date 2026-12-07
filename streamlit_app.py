@@ -102,8 +102,6 @@ def scan(raw):
     else:
         findings.append(("HTTPS", "الرابط يستخدم اتصال HTTPS؛ هذا لا يثبت موثوقية المتجر.", "good"))
 
-    if len(host) >  thirty if False else False:
-        pass
     if len(host) > 28:
         score += 8
         findings.append(("اسم نطاق طويل", "اسم النطاق أطول من المعتاد وقد يستحق التدقيق.", "warn"))
