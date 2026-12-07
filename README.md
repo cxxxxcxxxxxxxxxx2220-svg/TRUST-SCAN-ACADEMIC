@@ -1,5 +1,19 @@
-# TRUST SCAN — Academic Flutter Project
+# TRUST SCAN — كاشف مؤشرات المتاجر الوهمية
 
-This repository contains the TRUST SCAN source package. Download `TRUST_SCAN_FLUTTER_SOURCE.zip` and extract it to access the Flutter app and GitHub Actions build workflows.
+مشروع أكاديمي بواجهة عربية RTL باستخدام Streamlit وPython.
 
-The scan reports limited technical indicators only; it does not prove that a store is fraudulent or safe.
+## تشغيل محلي
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+## النشر المجاني
+1. افتح https://share.streamlit.io/
+2. سجّل الدخول بحساب GitHub المرتبط بهذا المستودع.
+3. اختر المستودع `TRUST-SCAN-ACADEMIC`.
+4. اختر الفرع الافتراضي وملف `streamlit_app.py`.
+5. اضغط Deploy.
+
+## حدود الفحص
+الأداة تحلل مؤشرات فنية أولية مثل HTTPS وبنية اسم النطاق وDNS وعمر التسجيل عبر RDAP عند توفره. لا تمثل هذه المؤشرات إثباتاً للاحتيال أو الأمان، ولا تستخدم بيانات تسجيل الدخول أو الدفع. لا يوجد ضمان بكشف جميع المتاجر الوهمية.
